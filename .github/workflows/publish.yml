@@ -1,5 +1,6 @@
 name: 예약 발행 (완전자동 4채널, 3단계 배치)
 
+# [2026-11-30] 아래 설명의 요일(화·수·목)은 옛 일정이다. 현재는 월·화·목.
 # 2026-09-09부로 발행이 3단계로 나뉜다(docs/mainmanager-plan.md §1-1).
 # 2026-09-13부로 모든 배치를 오전 10:00 KST로 통일했다(요일은 그대로, 사용자 결정 —
 # 저녁 피크 시간대 데이터보다 아침 일괄 배치의 단순함/일관성을 우선):
@@ -24,12 +25,12 @@ name: 예약 발행 (완전자동 4채널, 3단계 배치)
 # 튄 전례도 있음 — 다음 몇 주 지켜보고 필요하면 다시 조정한다).
 on:
   schedule:
-    # 월요일 20:06 UTC(=화요일 05:06 KST) 예약 → 지연 반영 시 화요일 오전 실행
-    # 목표 — 블로그 배치
+    # 2026-11-30 사용자 지시로 요일 변경: 월=블로그, 화=카드뉴스, 목=릴스·쇼츠 (GitHub 지연을 감안해 전날 20:06 UTC 예약)
+    # 일요일 20:06 UTC(=월요일 05:06 KST) — 블로그 배치
+    - cron: "6 20 * * 0"
+    # 월요일 20:06 UTC(=화요일 05:06 KST) — 카드뉴스 배치
     - cron: "6 20 * * 1"
-    # 화요일 20:06 UTC(=수요일 05:06 KST) 예약 → 수요일 오전 실행 목표 — 카드뉴스 배치
-    - cron: "6 20 * * 2"
-    # 수요일 20:06 UTC(=목요일 05:06 KST) 예약 → 목요일 오전 실행 목표 — 소셜(릴스/쇼츠) 배치
+    # 수요일 20:06 UTC(=목요일 05:06 KST) — 소셜(릴스/쇼츠) 배치
     - cron: "6 20 * * 3"
   workflow_dispatch:
     inputs:
@@ -68,9 +69,9 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "value=${{ github.event.inputs.phase }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "6 20 * * 1" ]; then
+          elif [ "${{ github.event.schedule }}" = "6 20 * * 0" ]; then
             echo "value=blog" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "6 20 * * 2" ]; then
+          elif [ "${{ github.event.schedule }}" = "6 20 * * 1" ]; then
             echo "value=cardnews" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event.schedule }}" = "6 20 * * 3" ]; then
             echo "value=social" >> "$GITHUB_OUTPUT"
