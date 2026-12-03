@@ -338,7 +338,7 @@ posts.update(PUT) 2회"로 늘렸다(그래도 안 되면 경고만 남기고 �
 | `FACEBOOK_PAGE_ACCESS_TOKEN` | 페이스북 카드뉴스 캐러셀·릴스 + (2026-09-12부) `insights.yml` 인사이트 조회 | 만료 없음(Page 토큰) — 그래도 가끔 debug_token으로 유효성 점검 권장 |
 | `INSTAGRAM_BUSINESS_ACCOUNT_ID` | 인스타그램 게시 대상 | 27167215579620807 (nineplus_math) |
 | `INSTAGRAM_ACCESS_TOKEN` | 인스타그램 캐러셀·릴스 + (2026-09-12부) `insights.yml` 인사이트 조회 | 60일 만료 — `refresh-instagram-token.yml`이 자동 갱신. 인사이트 조회 권한(`instagram_manage_insights` 등)까지 있는지는 §7 참고 |
-| `GH_PAT` | 인스타그램·스레드 토큰 자동 갱신 시 이 저장소의 Secret을 다시 쓰기 위함 | 이 저장소에 "Secrets: Read and write" 권한을 준 fine-grained PAT. 기본 `GITHUB_TOKEN`은 Secrets API 쓰기 권한이 없어서 별도 PAT 필요 |
+| `GH_PAT` | 인스타그램·스레드 토큰 자동 갱신 시 이 저장소의 Secret을 다시 쓰기 위함 | 이 저장소에 "Secrets: Read and write" 권한을 준 fine-grained PAT. 기본 `GITHUB_TOKEN`은 Secrets API 쓰기 권한이 없어서 별도 PAT 필요. GitHub 이름 `nineplus-others-secrets`, 2026-12-03 재발급, **2027-12-03 만료**(`verify-secrets` #11 통과) |
 | `THREADS_USER_ID` | 스레드 게시 대상 계정 | 17841469176062079 (nineplus_math) — 공개 식별자라 값 자체는 민감하지 않음 |
 | `THREADS_ACCESS_TOKEN` | 스레드 텍스트 게시 | 60일 만료 — `refresh-threads-token.yml`이 자동 갱신 |
 
