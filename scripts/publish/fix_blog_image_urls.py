@@ -1,4 +1,4 @@
-"""게시된 구글 블로그 글의 사진 주소를 queue/ 커밋 주소에서 assets/ 보존본으로 바꾼다.
+"""게시된 구글 블로그 글의 사진 주소를 queue/(또는 queue-adhoc-tmp/) 커밋 주소에서 assets/ 보존본으로 바꾼다.
 
 기본은 미리보기(아무것도 바꾸지 않음)다. --apply 를 붙여야 글을 수정하고, --limit 으로
 처음 몇 개만 수정해 볼 수 있다. 본문(content)의 사진 주소만 바꾼다.
@@ -21,13 +21,13 @@ REPO = "nineplusacademy-tech/others"
 BRANCH = "claude/academy-marketing-automation-lquj1w"
 FEED = "https://nineplus-academy.blogspot.com/feeds/posts/default?alt=json&max-results=150"
 OLD = re.compile(
-    r"https://raw\.githubusercontent\.com/" + re.escape(REPO) + r"/[0-9a-f]{40}/queue/[^\"'<>\s]+"
+    r"https://raw\.githubusercontent\.com/" + re.escape(REPO) + r"/[0-9a-f]{40}/queue(?:-adhoc-tmp)?/[^\"'<>\s]+"
 )
 
 
 def new_url(old: str) -> str:
     parts = unquote(old).split("/")
-    i = parts.index("queue")
+    i = next(n for n, part in enumerate(parts) if part in ("queue", "queue-adhoc-tmp"))
     preserved = Path("assets/blog-images") / parts[i + 1] / parts[-1]
     if not preserved.exists():
         raise FileNotFoundError(f"보존본 없음: {preserved}")
