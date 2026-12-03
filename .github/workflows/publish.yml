@@ -56,6 +56,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 2026-12-03: 앞 작업을 기다렸다가 시작해도 최신 커밋(최신 게시 기록)에서 출발한다.
+          # 이 줄이 없으면 실행을 요청한 시점의 옛 커밋을 받아 중복 게시·기록 유실이 생긴다.
+          ref: ${{ github.ref_name }}
+
+      - name: 받은 커밋 기록 (사진·영상 공개 주소용)
+        run: echo "QUEUE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v5
         with:

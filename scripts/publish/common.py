@@ -326,7 +326,8 @@ def raw_github_url(rel_path: Path) -> str:
     from urllib.parse import quote
 
     repo = os.environ["GITHUB_REPOSITORY"]  # "owner/repo"
-    sha = os.environ["GITHUB_SHA"]
+    # QUEUE_SHA는 워크플로가 실제로 받은 커밋이다(대기 후 실행이면 GITHUB_SHA보다 새 커밋).
+    sha = os.environ.get("QUEUE_SHA") or os.environ["GITHUB_SHA"]
     encoded_path = "/".join(quote(segment) for segment in rel_path.as_posix().split("/"))
     return f"https://raw.githubusercontent.com/{repo}/{sha}/{encoded_path}"
 

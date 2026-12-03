@@ -221,6 +221,33 @@ cron 서비스(예: cron-job.org)가 정확한 시각에 GitHub REST API의
   실패한 과거 실행은 원인 파악용으로만 열어보고, 재시도는 항상 위 "새로 실행"으로
   한다.
 
+#### 2-1-1. 정시 발행 알람 — 구글 Apps Script (2026-12-03)
+
+예약 지연이 11월에 6–9시간, 12/1에 13시간으로 커져 "5시간 앞당기기"가 통하지 않게 됐다.
+`scripts/apps-script/publish_trigger.gs`가 정해진 시각에 `workflow_dispatch`(수동 실행과 같음)를
+요청한다. 월 10시(교육뉴스·블로그), 월 14시(스레드·페이스북 글), 화 10시(카드뉴스), 목 10시(릴스·쇼츠),
+오차 ±15분. 시각을 바꾸려면 코드의 `SCHEDULE`을 고치고 `setupTriggers`를 다시 실행한다.
+
+**설정(사용자가 직접, 한 번만)**
+
+1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token.
+   - Repository access: **Only select repositories** → `others`
+   - Permissions → Repository permissions → **Actions: Read and write** (그 밖의 권한은 주지 않는다)
+   - 만료일은 1년으로 하고 만료 날짜를 적어 둔다. 만료되면 알람이 `HTTP 401`로 실패한다.
+2. script.google.com → 새 프로젝트 → 기본 코드를 지우고 `publish_trigger.gs` 내용을 붙여넣어 저장.
+3. 왼쪽 **프로젝트 설정**(톱니) → 스크립트 속성 추가: 이름 `GITHUB_TOKEN`, 값은 1의 토큰.
+   토큰은 채팅·저장소·코드에 적지 않는다.
+4. 편집기에서 `testConnection` 실행(처음에는 외부 요청 권한 승인) → GitHub Actions 탭에 시험 실행이 보이면 성공. 아무것도 게시하지 않는다.
+5. `setupTriggers` 실행. 왼쪽 **트리거**(시계)에 4개가 보이면 끝. 각 트리거의 실패 알림은 '즉시'로 바꾼다.
+
+**같이 알아둘 것**: GitHub 예약은 예비로 2026-12-17까지 남긴다(게시 기록이 있으면 건너뛴다).
+알람의 "성공"은 실행 요청이 접수됐다는 뜻이며, 게시 결과는 Actions 탭과 `publish-check`에서 확인한다.
+
+**게시 기록 덮어쓰기 수정(2026-12-03)**: 11/30에 대기하던 작업이 요청 시점의 옛 커밋을 받아 시작해,
+push 재시도 때 앞 작업의 `facebook_post` 기록을 지웠다. ① 발행 워크플로는 최신 커밋을 받는다
+(`ref: ${{ github.ref_name }}`, 사진 공개 주소는 `QUEUE_SHA`) ② `push_with_retry.sh`는 `_status.json`을
+`merge_status.py`로 항목별 병합한다. 시험: `python -m unittest discover -s scripts/publish -p "test_*.py"`.
+
 **Blogger 검색설명 보정 강화(2026-09-24)**: 게시 직후 라벨·검색설명 반영 여부를 확인해
 빠진 것을 보정하는 시도를 예전 "대기 없이 patch 2회"에서 "2·5·10·20초 간격 대기 후 patch 2회 →
 posts.update(PUT) 2회"로 늘렸다(그래도 안 되면 경고만 남기고 성공 처리). 가짜 서비스로
