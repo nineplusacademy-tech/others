@@ -2,4 +2,4 @@
 
 아이는 어떤 분야에 관심이 있나요?
 
-📝 원문 보기 👉 {{BLOG_URL}}
+📝 원문 보기 👉 https://blog.naver.com/nineplusacademy/224506094970
