@@ -5,7 +5,7 @@
 방식은 세 가지로만 나눈다.
 
 - **자동**: GitHub Actions가 API로 직접 올린다. 사람이 아무것도 하지 않는다(전제 조건만 맞추면 된다).
-- **반자동**: 사용자 PC 크롬의 로그인 세션을 이용해 예약 작업 `semi-auto-posting`이 화면을 조작해 올린다. 사용자는 **로그인 유지와 파일 준비**만 한다.
+- **반자동**: 사용자 PC 크롬의 로그인 세션을 이용해 예약 작업 `post-mon-blog`(월·화·목 13:00)이 화면을 조작해 올린다. 사용자는 **로그인 유지와 파일 준비**만 한다.
 - **수동**: 자동화 도구로 접근이 막히거나 API가 없어서 **사용자가 직접** 올린다(주로 네이버 계열).
 
 ## 1. 한 주 흐름 (2026-11-30 사용자 지시로 개편)
@@ -20,11 +20,11 @@
 | 월·화·목 | 17:00 전 채널 게시·KittyChat 점검(`publish-check`) | - | - | 누락 알림 확인 |
 | 매일 | 10:00 아침 브리핑·현황판 갱신(`morning-briefing`). 갱신 전에 현황판 체크 표시를 먼저 확인 | - | - | 준비 목록 확인 |
 
-예약 작업: `post-mon-blog`(월 13:00)·`post-tue-cardnews`(화 13:00)·`post-thu-shorts`(목 13:00)·`publish-check`(월·화·목 17:00)·`morning-briefing`(매일)·`kickoff-sat`(토 13:00). 작업 방법 참고 파일은 로컬 `클로드작업폴더/공용자료/예약작업_방법/`. GitHub 자동 발행도 월(블로그)·화(카드뉴스)·목(릴스·쇼츠) 오전 목표로 변경했다(지연 때문에 전날 밤 예약).
+예약 작업은 4개다(2026-12-07 통합): `post-mon-blog`(이름은 옛 것, 월·화·목 13:00 반자동 게시·KittyChat) · `publish-check`(월·화·목 17:00 점검) · `morning-briefing`(매일 10:00) · `kickoff-sat`(토 13:00). 반자동 방법 문서는 로컬 `클로드작업폴더/공용자료/예약작업_방법/반자동게시_방법.md` 하나이고, 나머지 작업의 절차는 각 작업 지시문에 있다. GitHub 자동 발행은 월(블로그)·화(카드뉴스)·목(릴스·쇼츠) 오전 목표다.
 
 **정시 발행 알람(2026-12-03)**: GitHub 자체 예약이 12시간 넘게 늦어져, 구글 Apps Script(`scripts/apps-script/publish_trigger.gs`)가 월·화·목 10시쯤 'Run workflow'를 대신 누르고 월 14시쯤 스레드·페이스북 글을 이어서 올린다(±15분, PC 불필요). GitHub 예약은 예비로 2026-12-17까지 두고 그때 정리 여부를 정한다. **2026-12-03 설정 완료**(연결 시험 #56 성공, 사용자가 트리거 4개 확인). 첫 정시 실행은 12/7(월) 10시쯤이며 그날 확인한다.
 
-**상시 규칙(2026-11-30)**: ① 이미지는 실제 사진이 기본, 없으면 Claude가 chatgpt.com에서 실사 이미지를 직접 만든다. ② 블로그 글(교육뉴스·메인)은 지시가 없어도 ChatGPT 교차검증 뒤 원고를 완료한다. ③ 아래 절의 옛 요일(화 메인·수 카드뉴스·11:00)과 옛 예약 작업 이름은 이 표가 우선한다.
+**상시 규칙(2026-11-30)**: ① 이미지는 실제 사진이 기본, 없으면 Claude가 chatgpt.com에서 실사 이미지를 직접 만든다. ② 블로그 글(교육뉴스·메인)은 지시가 없어도 ChatGPT 교차검증 뒤 원고를 완료한다. ③ 아래 절의 옛 요일(화 메인·수 카드뉴스)은 이 표가 우선한다. ④ 당근 단골 알림은 보내지 않는다(2026-12-07). KittyChat 키워드는 그 게시물 캡션 첫 줄이 안내한 단어와 같게 한다.
 
 ## 2. 채널별 방식
 
@@ -40,7 +40,7 @@
 | 인스타·페이스북 릴스, 유튜브 쇼츠 | 목 | 큐 `숏츠/9x16_<채널>.mp4`, 캡션 파일 |
 | 토큰 갱신 | 격주 | 없음 |
 
-### 반자동(크롬 로그인 세션, 11:00 `semi-auto-posting`)
+### 반자동(크롬 로그인 세션, 월·화·목 13:00 `post-mon-blog`)
 | 채널 | 언제 | 사용자가 미리 할 일 |
 |---|---|---|
 | 밴드 | 월(교육뉴스), 화(메인) | 밴드 로그인 유지, 게시 파일 준비 |
@@ -73,7 +73,7 @@
 | algorithm-searching-team | SEO·AEO·GEO 조사, 지침 변경은 PR로만 제안 | **매주 토요일 킥오프 2단계**(수동 모드) |
 | hyperframes 계열 7개 | 카드뉴스·숏츠 렌더링 도구(content-derivation-team이 호출) | 렌더링 때 |
 
-예약 작업: `daily-briefing`(매일 10:03), `weekly-content-kickoff-2`(토 13:05), `semi-auto-posting`(월~목 11:00), `kittychat-9-edu-monday`(월 13:00), `kittychat-9-weekly`(수·목 10:40), `weekly-publish-completeness-check`(목 21:00). GitHub Actions: `publish.yml`(블로그·카드뉴스·소셜 3단계), `publish-edu.yml`, `publish-thread.yml`, `publish-edu-thread.yml`, `publish-fb-post.yml`, 토큰 갱신 2개(`insights.yml`은 2026-11-12 삭제), `verify-secrets.yml`.
+예약 작업은 §1의 4개. GitHub Actions: `publish.yml`(블로그·카드뉴스·소셜 3단계), `publish-edu.yml`, `publish-thread.yml`, `publish-edu-thread.yml`, `publish-fb-post.yml`, 토큰 갱신 2개(`insights.yml`은 2026-11-12 삭제), `verify-secrets.yml`.
 
 ## 4. 핵심 규칙(요약)
 
