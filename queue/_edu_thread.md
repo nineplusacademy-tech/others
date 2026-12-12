@@ -2,4 +2,4 @@
 
 원점수 등급컷은 비공식 추정치예요.
 
-📝 원문 보기 👉 {{BLOG_URL}}
+📝 원문 보기 👉 https://blog.naver.com/nineplusacademy/224513660724
