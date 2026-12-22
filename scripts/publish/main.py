@@ -22,6 +22,8 @@ _status.json에 기록해 재실행 시 이미 성공한 채널은 건너뛴다.
   특히 인스타 릴스는 처리 완료까지 최대 5분 폴링이라, 순차 실행이면 그 대기
   시간이 전체 소요 시간에 그대로 더해진다. 동시 실행하면 전체 소요 시간이
   "3개 합산"이 아니라 "3개 중 가장 오래 걸리는 것" 기준으로 줄어든다.
+- (2027 추가, 2026-12-22 수정안) `--phase reel1`=수 숏폼①(`social`과 같음), `--phase reel2`=금 숏폼②(`숏폼2/`),
+  `--phase photo`=목 학원 사진 인스타 스토리(`목요일사진/`). 폴더에 `숏폼2/`·`목요일사진/`이 있을 때만 필수 단계가 된다.
 - `--phase all`(기본값, 생략 시): 예전처럼 블로그+카드뉴스+릴스를 한 번에
   순서대로 전부 실행한다 — 수동 재시도나 dry-run 점검용.
 
@@ -58,6 +60,10 @@ from common import (
     naver_post_not_found,
     parse_caption_sections,
     parse_frontmatter,
+    PHOTO_DIR,
+    REEL2_DIR,
+    reel_dir,
+    required_steps,
     save_status,
     step_done,
 )
@@ -98,6 +104,80 @@ def _record(folder: Path, status: dict, key: str, result_field: str, value: str)
             save_status(folder, status)
 
 
+def _reel_slots(folder: Path, phase: str) -> list[int]:
+    """이번 phase에서 올릴 숏폼 번호. social·reel1=1번(수), reel2=2번(금), all=있는 것 전부."""
+    if phase in ("social", "reel1"):
+        return [1]
+    if phase == "reel2":
+        return [2]
+    if phase == "all":
+        return [1] + ([2] if (folder / REEL2_DIR).is_dir() else [])
+    return []
+
+
+def _reel_tasks(folder: Path, blog_url: str, slot: int) -> dict[str, tuple]:
+    """숏폼 한 편(릴스 2·유튜브 쇼츠)의 발행 작업. 2번은 상태 키 끝에 2를 붙인다(2027 구성)."""
+    sfx = "" if slot == 1 else "2"
+    rdir = reel_dir(folder, slot)
+    captions = parse_caption_sections(rdir / "채널별_캡션.md")
+
+    def _facebook_reel() -> str:
+        caption = fill_placeholders(captions.get("페이스북", ""), BLOG_URL=blog_url)
+        caption = _require_caption(caption, f"facebook_reel{sfx}", "페이스북")
+        return facebook.publish_reel(rdir / "9x16_facebook.mp4", caption)
+
+    def _instagram_reel() -> str:
+        caption = fill_placeholders(captions.get("인스타그램", ""), BLOG_URL=blog_url)
+        caption = _require_caption(caption, f"instagram_reel{sfx}", "인스타그램")
+        return instagram.publish_reel(rdir / "9x16_instagram.mp4", caption)
+
+    def _youtube_shorts() -> str:
+        yt_meta, yt_description = parse_frontmatter(rdir / "캡션_유튜브쇼츠.md")
+        # 2026-09-24: 유튜브 설명란만 {{BLOG_URL}} 치환이 빠져 있어 "{{BLOG_URL}}" 글자 그대로
+        # 게시된 실사고(9주차) — 다른 채널처럼 여기서도 반드시 채운다.
+        yt_description = fill_placeholders(yt_description, BLOG_URL=blog_url)
+        yt_description = _require_caption(yt_description, f"youtube_shorts{sfx}", "(캡션_유튜브쇼츠.md 본문)")
+        return youtube.upload_shorts(rdir / "9x16_youtube.mp4", yt_meta.get("title", ""), yt_description)
+
+    return {
+        f"facebook_reel{sfx}": (_facebook_reel, "id"),
+        f"instagram_reel{sfx}": (_instagram_reel, "id"),
+        f"youtube_shorts{sfx}": (_youtube_shorts, "url"),
+    }
+
+
+def _publish_photo_stories(folder: Path, status: dict) -> None:
+    """목요일 학원 사진을 인스타그램 스토리로 올린다(2027 구성). 사진별로 기록해 재실행해도 중복되지 않는다.
+
+    `목요일사진/` 안의 jpg·jpeg·png를 이름순으로 올린다. 폴더가 없으면 조용히 건너뛴다.
+    다른 스토리와 달리 필수 단계(photo_story)이므로 하나라도 실패하면 끝나지 않은 채로 남고 오류로 알린다."""
+    pdir = folder / PHOTO_DIR
+    if not pdir.is_dir():
+        log("[photo_story] 목요일사진/ 폴더가 없음 — 건너뜀")
+        return
+    if step_done(status, "photo_story"):
+        log("[photo_story] 이미 완료됨 — 건너뜀")
+        return
+    items = sorted(p for p in pdir.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
+    if not items:
+        raise RuntimeError("목요일사진/ 에 사진(jpg·png)이 없습니다.")
+    posted: list[str] = list(status.get("photo_story", {}).get("posted", []))
+    for item in items:
+        if item.name in posted:
+            continue
+        story_id = instagram.publish_story_image(item)
+        posted.append(item.name)
+        with _status_lock:
+            status["photo_story"] = {"done": False, "posted": posted}
+            if not DRY_RUN:
+                save_status(folder, status)
+        log(f"[photo_story] {item.name} 스토리 게시: {story_id}")
+    with _status_lock:
+        status["photo_story"] = {"done": True, "posted": posted}
+        if not DRY_RUN:
+            save_status(folder, status)
+
+
 def _publish_stories(folder: Path, status: dict, phase: str) -> None:
     """피드 게시물(캐러셀·릴스)과 같은 실행에서 같은 콘텐츠를 인스타그램·페이스북 스토리로도 올린다(2026-11-05 신설).
 
@@ -119,17 +199,15 @@ def _publish_stories(folder: Path, status: dict, phase: str) -> None:
             frames = sorted((folder / "카드뉴스" / "facebook_story").glob("*.png")) or sorted(
                 (folder / "카드뉴스" / "facebook").glob("*.png"))
             groups.append(("facebook_carousel_story", frames, facebook.publish_story_photo))
-    if phase in ("all", "social"):
-        if step_done(status, "instagram_reel"):
-            clips = sorted((folder / "숏츠").glob("9x16_instagram_story*.mp4"))
-            if not clips:
-                clips = [folder / "숏츠" / "9x16_instagram.mp4"]
-            groups.append(("instagram_reel_story", clips, instagram.publish_story_video))
-        if step_done(status, "facebook_reel"):
-            clips = sorted((folder / "숏츠").glob("9x16_facebook_story*.mp4"))
-            if not clips:
-                clips = [folder / "숏츠" / "9x16_facebook.mp4"]
-            groups.append(("facebook_reel_story", clips, facebook.publish_story_video))
+    for slot in _reel_slots(folder, phase):
+        sfx = "" if slot == 1 else "2"
+        rdir = reel_dir(folder, slot)
+        if step_done(status, f"instagram_reel{sfx}"):
+            clips = sorted(rdir.glob("9x16_instagram_story*.mp4")) or [rdir / "9x16_instagram.mp4"]
+            groups.append((f"instagram_reel{sfx}_story", clips, instagram.publish_story_video))
+        if step_done(status, f"facebook_reel{sfx}"):
+            clips = sorted(rdir.glob("9x16_facebook_story*.mp4")) or [rdir / "9x16_facebook.mp4"]
+            groups.append((f"facebook_reel{sfx}_story", clips, facebook.publish_story_video))
 
     for key, items, publish_fn in groups:
         if step_done(status, key):
@@ -160,10 +238,8 @@ def _publish_stories(folder: Path, status: dict, phase: str) -> None:
 
 def _finish(folder: Path, status: dict, errors: dict[str, Exception]) -> None:
     """이번 배치 실행 후 공통 마무리: 전부 끝났으면 큐 폴더 삭제, 아니면 안내."""
-    if not all_steps_done(status):
-        remaining = ", ".join(k for k in ["blogger", "facebook_carousel", "instagram_carousel",
-                                           "facebook_reel", "instagram_reel", "youtube_shorts"]
-                               if not step_done(status, k))
+    if not all_steps_done(status, folder):
+        remaining = ", ".join(k for k in required_steps(folder) if not step_done(status, k))
         print(f"'{folder.name}' 일부 채널 미완료(남은 단계: {remaining}) — 다음 배치/재실행 때 처리")
     elif DRY_RUN:
         print(f"[DRY RUN] '{folder.name}' 전 채널 시뮬레이션 완료 — 실제로는 아무것도 게시되거나 삭제되지 않음")
@@ -254,6 +330,17 @@ def run(folder: Path, phase: str = "all") -> None:
         _finish(folder, status, {"thread": thread_error} if thread_error else {})
         return
 
+    if phase == "photo":
+        # 목요일 사진 스토리(2027)는 블로그 주소가 필요 없으므로 블로그 확인 앞에서 끝낸다.
+        errors: dict[str, Exception] = {}
+        try:
+            _publish_photo_stories(folder, status)
+        except Exception as exc:  # noqa: BLE001
+            errors["photo_story"] = exc
+            log(f"[photo_story] 발행 실패: {exc}")
+        _finish(folder, status, errors)
+        return
+
     if not step_done(status, "blogger"):
         raise RuntimeError(
             "블로그가 아직 발행되지 않았습니다 — 먼저 --phase blog(화요일 배치)를 "
@@ -300,33 +387,8 @@ def run(folder: Path, phase: str = "all") -> None:
         tasks["facebook_carousel"] = (_facebook_carousel, "id")
         tasks["instagram_carousel"] = (_instagram_carousel, "id")
 
-    if phase in ("all", "social"):
-        shorts_captions = parse_caption_sections(folder / "숏츠" / "채널별_캡션.md")
-
-        def _facebook_reel() -> str:
-            video_path = folder / "숏츠" / "9x16_facebook.mp4"
-            caption = fill_placeholders(shorts_captions.get("페이스북", ""), BLOG_URL=blog_url)
-            caption = _require_caption(caption, "facebook_reel", "페이스북")
-            return facebook.publish_reel(video_path, caption)
-
-        def _instagram_reel() -> str:
-            video_path = folder / "숏츠" / "9x16_instagram.mp4"
-            caption = fill_placeholders(shorts_captions.get("인스타그램", ""), BLOG_URL=blog_url)
-            caption = _require_caption(caption, "instagram_reel", "인스타그램")
-            return instagram.publish_reel(video_path, caption)
-
-        def _youtube_shorts() -> str:
-            video_path = folder / "숏츠" / "9x16_youtube.mp4"
-            yt_meta, yt_description = parse_frontmatter(folder / "숏츠" / "캡션_유튜브쇼츠.md")
-            # 2026-09-24: 유튜브 설명란만 {{BLOG_URL}} 치환이 빠져 있어 "{{BLOG_URL}}" 글자 그대로
-            # 게시된 실사고(9주차) — 다른 채널처럼 여기서도 반드시 채운다.
-            yt_description = fill_placeholders(yt_description, BLOG_URL=blog_url)
-            yt_description = _require_caption(yt_description, "youtube_shorts", "(캡션_유튜브쇼츠.md 본문)")
-            return youtube.upload_shorts(video_path, yt_meta.get("title", ""), yt_description)
-
-        tasks["facebook_reel"] = (_facebook_reel, "id")
-        tasks["instagram_reel"] = (_instagram_reel, "id")
-        tasks["youtube_shorts"] = (_youtube_shorts, "url")
+    for slot in _reel_slots(folder, phase):
+        tasks.update(_reel_tasks(folder, blog_url, slot))
 
     # 이번 배치에 속한 채널들은 서로 의존하지 않으므로 동시에 실행한다.
     pending = {key: fn_field for key, fn_field in tasks.items() if not step_done(status, key)}
@@ -347,6 +409,13 @@ def run(folder: Path, phase: str = "all") -> None:
                     errors[key] = exc
                     log(f"[{key}] 발행 실패: {exc}")
 
+    if phase == "all" and (folder / PHOTO_DIR).is_dir():
+        try:
+            _publish_photo_stories(folder, status)
+        except Exception as exc:  # noqa: BLE001
+            errors["photo_story"] = exc
+            log(f"[photo_story] 발행 실패: {exc}")
+
     _publish_stories(folder, status, phase)
 
     _finish(folder, status, errors)
@@ -356,7 +425,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--phase",
-        choices=["all", "blog", "cardnews", "social"],
+        choices=["all", "blog", "cardnews", "social", "reel1", "reel2", "photo"],
         default="all",
         help="blog=화요일 배치(구글블로그만), cardnews=수요일 배치(카드뉴스 캐러셀 "
              "2채널), social=목요일 배치(릴스·쇼츠 3채널), all=예전처럼 한 번에 "

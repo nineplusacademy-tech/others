@@ -72,6 +72,33 @@ ALL_STEPS = [
 ]
 
 
+# 2027 구성(2026-12-22 수정안): 주 2편 숏폼과 목요일 사진은 폴더에 해당 하위 폴더가 있을 때만 필수 단계가 된다.
+# 올해 큐 폴더(숏츠/ 하나)는 하위 폴더가 없으므로 기존 6단계 그대로다.
+REEL2_DIR = "숏폼2"
+PHOTO_DIR = "목요일사진"
+REEL2_STEPS = ["facebook_reel2", "instagram_reel2", "youtube_shorts2"]
+PHOTO_STEPS = ["photo_story"]
+
+
+def required_steps(folder: Path | None = None) -> list[str]:
+    """이 큐 폴더가 삭제되려면 끝나야 하는 메인 단계 목록. folder가 없으면 기존 ALL_STEPS."""
+    steps = list(ALL_STEPS)
+    if folder is not None:
+        if (folder / REEL2_DIR).is_dir():
+            steps += REEL2_STEPS
+        if (folder / PHOTO_DIR).is_dir():
+            steps += PHOTO_STEPS
+    return steps
+
+
+def reel_dir(folder: Path, slot: int) -> Path:
+    """숏폼 폴더 위치. 1번(수)은 2027식 `숏폼1`이 있으면 그것을, 없으면 올해 `숏츠`를 쓴다. 2번(금)은 `숏폼2`."""
+    if slot == 2:
+        return folder / REEL2_DIR
+    new = folder / "숏폼1"
+    return new if new.is_dir() else folder / "숏츠"
+
+
 def find_queue_folder(for_followups: bool = False) -> Path | None:
     """queue/ 아래에서 처리할 폴더 하나를 찾는다 (.gitkeep 등 파일은 무시).
 
@@ -91,7 +118,7 @@ def find_queue_folder(for_followups: bool = False) -> Path | None:
                 return p
         return candidates[0]
     for p in candidates:
-        if not all_steps_done(load_status(p)):
+        if not all_steps_done(load_status(p), p):
             return p
     return None
 
@@ -111,7 +138,7 @@ def followups_pending(folder: Path, status: dict) -> list[str]:
 
 def cleanup_folder_if_complete(folder: Path, status: dict) -> bool:
     """메인 단계와 후속 게시가 모두 끝났으면 큐 폴더를 삭제한다. 삭제했으면 True."""
-    if DRY_RUN or not all_steps_done(status) or followups_pending(folder, status):
+    if DRY_RUN or not all_steps_done(status, folder) or followups_pending(folder, status):
         return False
     shutil.rmtree(folder)
     print(f"'{folder.name}' 전 채널(스레드·페이스북 글 포함) 발행 완료 — 큐에서 삭제")
@@ -139,8 +166,8 @@ def step_done(status: dict, key: str) -> bool:
     return bool(status.get(key, {}).get("done"))
 
 
-def all_steps_done(status: dict) -> bool:
-    return all(step_done(status, k) for k in ALL_STEPS)
+def all_steps_done(status: dict, folder: Path | None = None) -> bool:
+    return all(step_done(status, k) for k in required_steps(folder))
 
 
 def parse_frontmatter(path: Path) -> tuple[dict, str]:

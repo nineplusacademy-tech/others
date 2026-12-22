@@ -68,11 +68,56 @@ def run_edu() -> None:
     print(f"[edu-facebook-post] 발행 완료: {post_id}")
 
 
+EDU_FB_CAPTION = EDU_IG_DIR / "캡션_페이스북.md"  # 2026-12-22(2027 구성): 있으면 같은 이미지로 페이스북 캐러셀도 올린다
+IG_DONE = EDU_IG_DIR / ".instagram_done"
+FB_DONE = EDU_IG_DIR / ".facebook_done"
+
+
+def _cleanup_edu_ig_dir() -> None:
+    """인스타(와 페이스북 캡션이 있으면 페이스북) 캐러셀이 모두 끝났을 때만 _edu_ig/를 지운다."""
+    if DRY_RUN or not EDU_IG_DIR.exists():
+        return
+    if IG_DONE.exists() and (not EDU_FB_CAPTION.exists() or FB_DONE.exists()):
+        shutil.rmtree(EDU_IG_DIR, ignore_errors=True)
+
+
+def run_edu_fb_carousel() -> None:
+    """교육뉴스 페이스북 캐러셀(2027 토요일). `_edu_ig/캡션_페이스북.md`가 있을 때만 올린다 — 인스타 캐러셀과 같은 이미지."""
+    if not EDU_FB_CAPTION.exists():
+        print("교육뉴스 페이스북 캐러셀(_edu_ig/캡션_페이스북.md)이 없음 — 건너뜀")
+        return
+    if FB_DONE.exists():
+        print("교육뉴스 페이스북 캐러셀은 이미 게시됨 — 건너뜀")
+        return
+    images = sorted(EDU_IG_DIR.glob("[0-9][0-9].png"))
+    if not images:
+        raise RuntimeError("_edu_ig/에 01~NN.png 이미지가 없습니다.")
+    if not EDU_LINK.exists():
+        print("::warning::교육뉴스 페이스북 캐러셀은 있지만 네이버 URL(_edu_fb_link.json)이 기록되지 않아 게시하지 않았습니다.")
+        return
+    url = json.loads(EDU_LINK.read_text(encoding="utf-8")).get("url")
+    if not url:
+        raise RuntimeError("_edu_fb_link.json에 url이 없습니다.")
+    if not DRY_RUN and naver_post_not_found(url):
+        print(f"::warning::교육뉴스 네이버 블로그 글({url})이 아직 공개 전이라 페이스북 캐러셀을 미뤘습니다 — 다음 실행 때 다시 시도합니다.")
+        return
+
+    caption = fill_placeholders(EDU_FB_CAPTION.read_text(encoding="utf-8").strip(), BLOG_URL=url)
+    post_id = facebook.publish_photo_carousel(images, caption)
+    if not DRY_RUN:
+        FB_DONE.write_text(post_id, encoding="utf-8")
+    print(f"[edu-facebook-carousel] 발행 완료: {post_id}")
+    _cleanup_edu_ig_dir()
+
+
 def run_edu_ig() -> None:
     """교육뉴스 인스타 캐러셀(팔로우·네이버 블로그 조회 유도) — 페이스북 글과 같은 주소 파일로 공개 여부를 확인한다."""
     caption_file = EDU_IG_DIR / "캡션.md"
     if not caption_file.exists():
         print("교육뉴스 인스타 캐러셀(_edu_ig/캡션.md)이 없음 — 건너뜀")
+        return
+    if IG_DONE.exists():
+        print("교육뉴스 인스타 캐러셀은 이미 게시됨 — 건너뜀")
         return
     images = sorted(EDU_IG_DIR.glob("[0-9][0-9].png"))
     if not images:
@@ -90,8 +135,9 @@ def run_edu_ig() -> None:
     caption = fill_placeholders(caption_file.read_text(encoding="utf-8").strip(), BLOG_URL=url)
     media_id = instagram.publish_carousel(images, caption)
     if not DRY_RUN:
-        shutil.rmtree(EDU_IG_DIR, ignore_errors=True)
+        IG_DONE.write_text(media_id, encoding="utf-8")
     print(f"[edu-instagram-carousel] 발행 완료: {media_id}")
+    _cleanup_edu_ig_dir()
 
 
 def cleanup_edu_link() -> None:
@@ -147,7 +193,7 @@ def run_main() -> None:
 
 def main() -> None:
     errors: list[str] = []
-    for fn in (run_edu, run_edu_ig, run_main):
+    for fn in (run_edu, run_edu_fb_carousel, run_edu_ig, run_main):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001 — 한쪽 실패가 다른 쪽을 막지 않게
