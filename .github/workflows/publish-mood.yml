@@ -1,0 +1,56 @@
+name: 스레드 감성 글 게시 (2027 화·목·일)
+
+# 2026-12-22 수정안 신설(docs 밖 2027 마케팅 폴더의 2027-게시코드-수정안.md). 예약(cron) 없이 구글 Apps Script
+# 알람(화·목·일 13:00 KST)이 workflow_dispatch로 실행한다. queue/_mood/YYYY-MM-DD.md 중 오늘(한국 시간)
+# 파일 한 편만 올리고 그 파일을 지운다. 오늘 파일이 없으면 아무것도 하지 않는다. 수동 실행·dry_run 가능.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true면 실제로 게시하지 않고 무엇을 올릴지만 로그로 출력"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-queue
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 앞 작업을 기다렸다가 시작해도 최신 커밋에서 출발한다(중복 게시·기록 유실 방지).
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: pip install -r scripts/publish/requirements.txt
+
+      - name: 감성 글 게시
+        env:
+          PYTHONPATH: scripts/publish
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python scripts/publish/main_mood.py
+
+      - name: 발행 결과 커밋 (사용한 파일 삭제 반영)
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A queue/
+          if ! git diff --cached --quiet; then
+            git commit -m "스레드 감성 글 발행 결과 갱신 [skip ci]"
+            bash scripts/publish/push_with_retry.sh
+          else
+            echo "변경 없음 — 커밋 생략"
+          fi

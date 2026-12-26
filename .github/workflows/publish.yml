@@ -1,5 +1,8 @@
 name: 예약 발행 (완전자동 4채널, 3단계 배치)
 
+# [2026-12-22 수정안, 2027 구성 대비] workflow_dispatch의 phase에 reel1(수 숏폼①)·reel2(금 숏폼②)·photo(목 사진 스토리)를
+# 추가했다. 예약(cron) 3개는 올해 구성 그대로 두었다(2027 시작 때 알람 기준으로 정리 — 수정안 문서 참고).
+
 # [2026-11-30] 아래 설명의 요일(화·수·목)은 옛 일정이다. 현재는 월·화·목.
 # 2026-09-09부로 발행이 3단계로 나뉜다(docs/mainmanager-plan.md §1-1).
 # 2026-09-13부로 모든 배치를 오전 10:00 KST로 통일했다(요일은 그대로, 사용자 결정 —
@@ -37,7 +40,7 @@ on:
       phase:
         description: "발행 배치 선택 (수동 실행용)"
         type: choice
-        options: ["all", "blog", "cardnews", "social"]
+        options: ["all", "blog", "cardnews", "social", "reel1", "reel2", "photo"]
         default: "all"
       dry_run:
         description: "true면 실제로 게시하지 않고 각 단계에서 무엇을 올릴지만 로그로 출력 (안전한 테스트용)"
