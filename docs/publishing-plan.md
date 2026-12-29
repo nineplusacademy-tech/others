@@ -282,11 +282,10 @@ posts.update(PUT) 2회"로 늘렸다(그래도 안 되면 경고만 남기고 �
   인자로 이번 실행이 블로그 단계까지만인지, 카드뉴스 2채널까지인지, 릴스·쇼츠
   3채널까지인지, 한 번에 전부인지 고른다(§3-1).
 - `scripts/publish/{blogger,facebook,instagram,youtube}.py` — 채널별 API 호출.
-- `.github/workflows/publish.yml` — cron 3개(화요일 01:00 UTC=10:00 KST →
-  `--phase blog`, 수요일 01:00 UTC=10:00 KST → `--phase cardnews`, 목요일
-  01:00 UTC=10:00 KST → `--phase social`, 2026-09-13부로 카드뉴스·소셜 시각
-  11:00 UTC(20:00 KST)→01:00 UTC(10:00 KST)) + `workflow_dispatch`로 phase를 골라
-  수동 테스트 가능. 실행 후 `_status.json` 변경이나 큐 폴더 삭제를 항상 커밋·
+- `.github/workflows/publish.yml` — 자체 예약(cron)은 없다(2026-12-29 원장 지시로
+  3개 삭제: 늦게 실행되면서 13:00 전에 먼저 게시됨). 13:00 구글 Apps Script 알람
+  (`scripts/apps-script/publish_trigger_2027.gs`)이 `workflow_dispatch`로 요일별
+  phase를 골라 실행하며, 수동 실행도 같은 방법이다. 실행 후 `_status.json` 변경이나 큐 폴더 삭제를 항상 커밋·
   푸시한다(중간에 실패해도 `if: always()`로 상태는 저장됨).
 - `scripts/publish/refresh_instagram_token.py` + `.github/workflows/refresh-instagram-token.yml`
   — 매달 1일·15일에 인스타그램 토큰을 갱신하고 GitHub Secret에 자동으로 다시

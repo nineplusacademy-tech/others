@@ -1,7 +1,7 @@
 name: 예약 발행 (완전자동 4채널, 3단계 배치)
 
 # [2026-12-22 수정안, 2027 구성 대비] workflow_dispatch의 phase에 reel1(수 숏폼①)·reel2(금 숏폼②)·photo(목 사진 스토리)를
-# 추가했다. 예약(cron) 3개는 올해 구성 그대로 두었다(2027 시작 때 알람 기준으로 정리 — 수정안 문서 참고).
+# 추가했다. 예약(cron) 3개는 2026-12-29에 지웠다. 아래 예약 관련 설명은 옛 기록이다.
 
 # [2026-11-30] 아래 설명의 요일(화·수·목)은 옛 일정이다. 현재는 월·화·목.
 # 2026-09-09부로 발행이 3단계로 나뉜다(docs/mainmanager-plan.md §1-1).
@@ -27,14 +27,9 @@ name: 예약 발행 (완전자동 4채널, 3단계 배치)
 # 보장은 아니다(지연폭 자체가 4.5~5.3시간 사이에서 흔들리고, 가끔 13~14시간까지
 # 튄 전례도 있음 — 다음 몇 주 지켜보고 필요하면 다시 조정한다).
 on:
-  schedule:
-    # 2026-11-30 사용자 지시로 요일 변경: 월=블로그, 화=카드뉴스, 목=릴스·쇼츠 (GitHub 지연을 감안해 전날 20:06 UTC 예약)
-    # 일요일 20:06 UTC(=월요일 05:06 KST) — 블로그 배치
-    - cron: "6 20 * * 0"
-    # 월요일 20:06 UTC(=화요일 05:06 KST) — 카드뉴스 배치
-    - cron: "6 20 * * 1"
-    # 수요일 20:06 UTC(=목요일 05:06 KST) — 소셜(릴스/쇼츠) 배치
-    - cron: "6 20 * * 3"
+  # 2026-12-29 원장 지시로 GitHub 자체 예약(cron) 3개를 지웠다. 늦게 실행되면서 13:00 전에
+  # 캐러셀이 먼저 나갔기 때문이다(12/29 11:52). 게시는 구글 Apps Script 알람(13:00)이
+  # workflow_dispatch로 실행한다(scripts/apps-script/publish_trigger_2027.gs).
   workflow_dispatch:
     inputs:
       phase:
@@ -77,17 +72,7 @@ jobs:
       - name: 발행 배치(phase) 결정
         id: phase
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "value=${{ github.event.inputs.phase }}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "6 20 * * 0" ]; then
-            echo "value=blog" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "6 20 * * 1" ]; then
-            echo "value=cardnews" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event.schedule }}" = "6 20 * * 3" ]; then
-            echo "value=social" >> "$GITHUB_OUTPUT"
-          else
-            echo "value=all" >> "$GITHUB_OUTPUT"
-          fi
+          echo "value=${{ github.event.inputs.phase }}" >> "$GITHUB_OUTPUT"
 
       # 구글 블로그 글이 계속 불러올 사진을 발행 전에 assets/에 남기고 푸시한다(2026-11-26).
       # 실패해도 발행은 계속한다(사진 주소는 예전 방식으로 대신하고 경고를 남긴다).
