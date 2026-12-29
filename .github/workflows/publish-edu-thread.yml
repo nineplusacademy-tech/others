@@ -14,9 +14,8 @@ name: 스레드(교육뉴스) 자동 게시
 # 예약 2개(월요일 07:00·12:00 KST 목표를 5시간 앞당긴 일요일 22:00 UTC·월요일 03:00 UTC).
 # 게시할 게 없거나 이미 게시됐으면 아무것도 안 한다.
 on:
-  schedule:
-    - cron: "23 22 * * 0"
-    - cron: "23 3 * * 1"
+  # 2026-12-29 원장 지시로 GitHub 자체 예약(cron)을 지웠다(2027 알람과 겹쳐 엉뚱한 시각에 먼저 게시됨).
+  # 구글 Apps Script 알람(publish_trigger_2027.gs)이 실행한다. 파일 위쪽의 예약 설명은 옛 기록이다.
   workflow_dispatch:
     inputs:
       dry_run:

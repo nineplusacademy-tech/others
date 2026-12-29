@@ -193,6 +193,10 @@ title: 영상 제목(100자 이내)
 "cron 분을 바꿔도 지연이 그대로다 — 분과 무관하게 계정 전체가 낮은 우선순위 큐
 단위로 일괄 처리되는 것으로 보인다").
 
+**2026-12-29 변경**: 원장 지시로 `publish*.yml`의 GitHub 자체 예약을 모두 지웠다. 게시는
+구글 Apps Script 알람(`publish_trigger_2027.gs`)으로만 하고, 토큰 갱신 2개의 예약만 남겼다.
+아래 예약 시각 설명과 저녁 catch-up은 옛 기록이다.
+
 **2026-09-23 대응(우회 전략, 실험적)**: 지연폭이 대체로 일정하다는 점을 거꾸로
 이용해, `publish.yml`·`publish-edu.yml`·`publish-thread.yml`·`publish-edu-thread.yml`·
 `insights.yml`의 예약 시각을 **실제로 노출되길 원하는 시각보다 5시간 앞당겨**
