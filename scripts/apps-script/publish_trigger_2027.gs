@@ -1,12 +1,12 @@
 /**
- * 2027 정시 발행 알람 (2026-12-22 수정안, 적용은 12/31 원장님이 직접). 올해 파일(publish_trigger.gs)은 그대로 둔다.
+ * 2027 정시 발행 알람 (2026-12-22 수정안, 적용은 12/31 원장님이 직접). 2026년용 파일(publish_trigger.gs)은 2026-12-29 원장 지시로 지웠다.
  *
  * 게시는 모두 한국 시간 13:00 기준. 월·토만 네이버 주소를 기록한 뒤 올라가는 후속 알람(13:30)이 하나씩 더 있다.
  * 같은 대기열(concurrency group)에는 '실행 중 1개 + 대기 1개'만 남으므로 한 알람 안의 여러 실행은 GAP_MS 간격을 둔다.
  *
  * 바꾸는 방법(12/31): script.google.com의 기존 프로젝트에서 이 파일 내용으로 코드를 교체해 저장 → setupTriggers 실행.
  * setupTriggers는 올해 알람 4개(LEGACY_HANDLERS)와 2027 알람을 모두 지우고 새로 만든다. 트리거 목록이 9개인지 확인한다.
- * 되돌리려면 publish_trigger.gs(올해 파일)로 교체하고 다시 setupTriggers를 실행한다.
+ * 2026년용으로는 되돌리지 않는다(필요하면 git 기록에 있다).
  * 토큰은 이 코드에 적지 않는다(스크립트 속성 GITHUB_TOKEN, 이름 nineplus-publish-alarm, 만료 2027-12-03).
  */
 var REPO = 'nineplusacademy-tech/others';
