@@ -1,5 +1,7 @@
 # 주간 교육뉴스 — 발행 이력 및 다음 호 기획안
 
+> 2027년 교육뉴스는 **토요일**에 게시한다. 아래 월·화요일 표기는 2026년 이력이다. 발행하면 계속 이 문서에 기록한다.
+
 이 문서는 `education-news-team` 스킬(이 저장소 스킬, [.claude/skills/education-news-team/SKILL.md](../.claude/skills/education-news-team/SKILL.md))이
 관리하는 로컬 `클로드작업폴더/교육뉴스/발행이력.md`(원본)의 **주제 이력·다음 호 후보를
 이 저장소에 미러링한 스냅샷**이다. education-news-team이 직접 호출되는 세션은 보통

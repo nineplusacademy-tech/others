@@ -1,9 +1,11 @@
 ---
 name: algorithm-searching-team
-description: "알고리즘-searching team" — 네이버(C-Rank·D.I.A.+·AI 브리핑)와 구글(코어 업데이트·SGE/AI Overviews) 검색 알고리즘, 그리고 AEO/GEO(생성형 AI 검색·인용 최적화) 동향을 조사해 docs/content-playbook.md의 작성 지침을 최신 상태로 갱신하는 팀. 2026-11-12부터 매주 토요일 킥오프(`docs/mainmanager-plan.md` §5 2단계)에서 수동 모드로 호출되며(28일 주기 확인 생략), 사용자가 직접 "/algorithm-searching-team"을 호출해도 된다. 사용자가 "SEO 최신화", "알고리즘 업데이트 확인", "지침 갱신"을 요청할 때도 이 스킬을 쓴다.
+description: "알고리즘-searching team" — 네이버(C-Rank·D.I.A.+·AI 브리핑)와 구글(코어 업데이트·SGE/AI Overviews) 검색 알고리즘, 그리고 AEO/GEO(생성형 AI 검색·인용 최적화) 동향을 조사해 docs/content-playbook.md의 작성 지침을 최신 상태로 갱신하는 팀. 2027 정규 작업에서는 부르지 않으며, 사용자가 직접 "/algorithm-searching-team"으로 호출한다. 사용자가 "SEO 최신화", "알고리즘 업데이트 확인", "지침 갱신"을 요청할 때도 이 스킬을 쓴다.
 ---
 
 # 알고리즘-searching team
+
+> **2027 운영 방식(2026-12-28부터)**: 정규 작업은 2027 담당이 하고 이 스킬은 사용자가 따로 시킬 때만 쓴다. 요일·시각은 `docs/operations-overview.md` §1을 따른다. 아래의 "토요일 킥오프"는 2026년 절차다.
 
 나인플러스학원 마케팅 자동화 프로젝트의 콘텐츠 지침(`docs/content-playbook.md`)이
 네이버·구글의 최신 검색 알고리즘과 AI 검색(AEO/GEO) 동향을 계속 반영하도록 유지하는

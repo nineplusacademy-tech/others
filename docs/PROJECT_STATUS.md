@@ -1,5 +1,7 @@
 # 프로젝트 상태 (PROJECT_STATUS) — 2026-11-16 기준
 
+> 요일·예약 작업·담당은 2026-12-28부터 2027 방식으로 바뀌었다. 현재 운영은 [operations-overview.md](operations-overview.md)가 기준이고, 아래 표의 옛 일정(킥오프·매일 브리핑·크롬 반자동)은 2026년 기록이다.
+
 이 문서는 프로젝트 전체 진행 상황, 주요 기술적 의사결정, 위험, 변경 이력, 자문 이력을 한곳에 모은다. 중요한 변경이 있을 때마다 갱신한다. 운영 규칙의 기준은 [`operations-overview.md`](operations-overview.md)이고, 이 문서는 **상태와 맥락 기록**이다(규칙을 새로 정하지 않는다). 자문 방법은 [`CHATGPT_ADVISORY.md`](CHATGPT_ADVISORY.md), 요청서 양식은 [`ADVISORY_REQUEST.md`](ADVISORY_REQUEST.md).
 
 ## 1. 프로젝트 목적과 현재 단계
