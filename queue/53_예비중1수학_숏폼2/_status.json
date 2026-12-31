@@ -23,5 +23,12 @@
   "youtube_shorts": {
     "done": true,
     "skipped": "숏폼 1은 별도 폴더(12/30)에서 게시, 이 폴더는 숏폼 2만 게시"
+  },
+  "photo_story": {
+    "done": true,
+    "posted": [
+      "01.jpg",
+      "02.jpg"
+    ]
   }
 }
