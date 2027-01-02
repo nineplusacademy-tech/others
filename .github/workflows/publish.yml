@@ -107,6 +107,17 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: python scripts/publish/main.py --phase ${{ steps.phase.outputs.value }}
 
+      # 2027-01-02 원장 지시: 수·금에도 스레드 감성 글을 올린다. 수·금 13:00 알람은 이 워크플로만 실행하므로
+      # 여기서 함께 올린다. queue/_mood/오늘.md가 없으면 아무것도 하지 않는다.
+      - name: 감성 글 게시 (수·금)
+        if: always() && (steps.phase.outputs.value == 'reel1' || steps.phase.outputs.value == 'reel2')
+        env:
+          PYTHONPATH: scripts/publish
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python scripts/publish/main_mood.py
+
       # 위 스텝이 중간에 실패해도(일부 채널만 성공), 성공한 부분의 상태(_status.json)는
       # 반드시 커밋해서 다음 실행 때 중복 게시 없이 이어서 재시도할 수 있게 한다.
       - name: 발행 결과 커밋 (상태 갱신 / 완료 시 큐 삭제)
