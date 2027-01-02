@@ -1,9 +1,4 @@
 {
-  "blogger": {
-    "done": true,
-    "url": "https://blog.naver.com/nineplusacademy/224540678357",
-    "skipped": "캐러셀 등록 시점에 구글 블로그 파일 미준비(월요일 전에 넣으면 blogger 항목을 지울 것)"
-  },
   "naver_blog_url": "https://blog.naver.com/nineplusacademy/224540678357",
   "facebook_reel": {
     "done": true,
